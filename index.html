@@ -275,6 +275,12 @@ select.sort{width:100%;height:44px;border:1px solid var(--line2);border-radius:1
 .co-list{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:6px 0 16px;background:var(--card)}
 .co-list .row{display:flex;justify-content:space-between;gap:10px;font-size:.9rem;padding:3px 0}
 .secure{font-size:.8rem;color:var(--muted);text-align:center;margin-top:10px}
+.promo-row{display:flex;gap:8px}
+.promo-row input{flex:1;min-width:0;text-transform:uppercase}
+.promo-row input::placeholder{text-transform:none}
+.promo-row .btn{width:auto;flex:none;height:48px;min-height:0;padding:0 16px}
+.promo-msg{font-size:.85rem;min-height:1.2em;margin-top:6px;color:var(--ink2)}
+.promo-msg.bad{color:var(--err)}
 
 /* Avis */
 .reviews{display:grid;gap:12px}
@@ -514,7 +520,7 @@ body.lock{overflow:hidden}
       <div id="cartShip"></div>
       <div class="sum">
         <div><span>Sous-total</span><span id="cartSub">0,00 €</span></div>
-        <div id="cartPromoRow" hidden><span>Remise Black Friday</span><span id="cartPromo"></span></div>
+        <div id="cartPromoRow" hidden><span id="cartPromoLabel">Remise</span><span id="cartPromo"></span></div>
         <div><span>Livraison</span><span id="cartShipAmt">4,99 €</span></div>
         <div class="tot"><span>Total</span><span id="cartTotal">0,00 €</span></div>
       </div>
@@ -530,6 +536,7 @@ body.lock{overflow:hidden}
     <div class="sheet-h"><h2 id="coTitle">Paiement sécurisé</h2><button class="x" data-act="close-co" aria-label="Fermer">✕</button></div>
     <div class="sheet-b" style="padding-top:14px">
       <div class="co-list" id="coList"></div>
+      <div class="field" id="promoField" hidden><label for="promoCode">Code promo</label><div class="promo-row"><input id="promoCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Votre code"><button type="button" class="btn ghost" data-act="promo">Appliquer</button></div><div class="promo-msg" id="promoMsg" role="status"></div></div>
       <div class="field"><label for="cardName">Votre nom</label><input id="cardName" autocomplete="name" placeholder="Jean Dupont"></div>
       <div class="field"><label for="cardEmail">Email</label><input id="cardEmail" type="email" autocomplete="email" placeholder="votre@email.com"></div>
       <div class="err" id="stripeError" role="alert"></div>
@@ -571,6 +578,10 @@ const PERFUME = new Set(['femme','homme','mixte','elixirs','prestige']);
 const BF_GROUPS = {'30ml':'30 mL · le 3e offert','70ml':'70 mL · le 3e offert','50ml':'50 mL · 3 pour 110 €'};
 const BF_50_PRICE = 110;
 const BF_ON = (()=>{ const d = new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}); const local = ['localhost','127.0.0.1'].includes(location.hostname) && /[?&]bf=1/.test(location.search); return (d>='2026-11-21' && d<='2026-11-27') || local; })();
+/* Offre de Noël, jusqu'au 31/12/2026 inclus, avec le code saisi au paiement :
+   2 parfums Classique 70 mL achetés = 1 parfum Classique 30 mL offert (le moins cher). Cumulable par paire de 70 mL. */
+const XM_CODE = 'NOEL';
+const XM_ON = new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}) <= '2026-12-31';
 const CATS_NAV = ['femme','homme','mixte','soin','maquillage','corps','recharges','bebe','bienetre','maison','bougies','ambiance','brume'].concat(BF_ON ? ['blackfriday'] : []);
 const LABEL_CAT = {femme:'Femme',homme:'Homme',mixte:'Mixte',soin:'Soin',maquillage:'Maquillage',corps:'Corps',recharges:'Recharges',bebe:'Bébé',bienetre:'Bien-être',maison:'Maison',bougies:'Bougies',ambiance:'Ambiance',brume:'Brume',blackfriday:'Black Friday'};
 const LABEL_GAMME = {classique:'Classique 30 %',elixir:'Élixir 40 %',prestige:'Prestige'};
@@ -876,6 +887,9 @@ function renderHomeStatic(){
     bh.innerHTML = `<div class="wrap"><p class="bfk">Offres exceptionnelles</p><h2>Black Friday</h2><p class="bfd">Du 21 au 27 novembre · la remise se calcule toute seule dans le panier</p><ul><li><b>Parfums</b> 30 et 70 mL : 2 achetés, le 3e offert</li><li><b>Parfums</b> 50 mL : 3 pour 110 €</li><li><b>Bougies, diffuseurs, gels douche</b> : jusqu'à 1 offert</li><li><b>Sets cadeau</b> soin, maquillage, maison</li><li><b>Livraison offerte</b> dès 50 €</li></ul><button class="bfgo" data-go="group:blackfriday">Voir les offres Black Friday</button></div>`;
     const tb = document.querySelector('.banner'); if (tb){ tb.classList.add('bfon'); tb.innerHTML = `<span><b>BLACK FRIDAY</b> jusqu'au 27 novembre<span class="bx"> · 2 parfums achetés, le 3e offert · livraison offerte dès 50 €</span></span>`; }
   }
+  if (XM_ON && !BF_ON){
+    const nb = document.querySelector('.banner'); if (nb) nb.innerHTML = `<span><b>Noël</b> : 30 mL offert avec le code <b>${XM_CODE}</b><span class="bx"> · pour 2 parfums 70 mL achetés, jusqu'au 31 décembre · livraison offerte dès 50 €</span></span>`;
+  }
   const cats = [
     ['femme','Floral, oriental',img(FLACON.femme)],
     ['homme','Boisé, frais',img(FLACON.homme)],
@@ -985,6 +999,9 @@ function addToCart(it, v){
   showToast('✓ ' + it.p.name + ' ajouté au panier');
 }
 const getSubtotal = () => cart.reduce((s,i)=>s+i.price*i.qty,0);
+const normCode = s => String(s||'').normalize('NFD').replace(/[̀-ͯ\s]/g,'').toUpperCase();
+let promoCode = store.get('cheirobom_code') || '';
+const promoActif = () => XM_ON && promoCode === XM_CODE;
 /* Promo Black Friday : calcul en centimes, par format, triplets des prix les plus élevés d'abord. */
 function bfPlan(){
   const toC = n => Math.round(n*100), elig = {}, eligX = {}, pay = [], setRows = []; let setDisc = 0;
@@ -1003,8 +1020,10 @@ function bfPlan(){
     if (dR>0){ setDisc += dR; setRows.push({label:'Black Friday · '+sr.label, c:dR}); }
   }
   const rest = cart.map(i=>({...i, qty:i.qty - pool.filter(p=>p.u && p.i===i).length})).filter(i=>i.qty>0);
+  const xm = promoActif() && !BF_ON, xm70 = [], xm30 = [];
   rest.forEach(i=>{ const it = BY_ID[i.id];
-    if (BF_ON && it && ['femme','homme','mixte'].includes(it.cat) && BF_GROUPS[i.size]){ for (let q=0;q<i.qty;q++) (elig[i.size] = elig[i.size] || []).push({name:i.name,size:i.size,c:toC(i.price)}); }
+    if (xm && it && ['femme','homme','mixte'].includes(it.cat) && (i.size==='70ml' || i.size==='30ml')){ const L = i.size==='70ml' ? xm70 : xm30; for (let q=0;q<i.qty;q++) L.push({name:i.name,size:i.size,c:toC(i.price)}); }
+    else if (BF_ON && it && ['femme','homme','mixte'].includes(it.cat) && BF_GROUPS[i.size]){ for (let q=0;q<i.qty;q++) (elig[i.size] = elig[i.size] || []).push({name:i.name,size:i.size,c:toC(i.price)}); }
     else if (BF_ON && it && bfRule(it,i.size)){ const r = bfRule(it,i.size); for (let q=0;q<i.qty;q++) (eligX[r.key] = eligX[r.key] || {r, u:[]}).u.push({name:i.name,size:i.size,c:toC(i.price)}); }
     else pay.push({name:i.name,size:i.size,c:toC(i.price),qty:i.qty}); });
   let discC = setDisc; const rows = setRows;
@@ -1034,7 +1053,17 @@ function bfPlan(){
     u.slice(nTri*3).forEach(x=>pay.push({name:x.name,size:x.size,c:x.c,qty:1}));
     if (dSize>0){ discC += dSize; rows.push({label:'Black Friday · '+size.replace('ml',' mL'), c:dSize}); }
   }
-  return {discC, rows, pay};
+  /* Noël : la remise du 30 mL offert est répartie sur les 3 parfums (le paiement refuse un article à 0 €). */
+  xm70.sort((a,b)=>b.c-a.c); xm30.sort((a,b)=>a.c-b.c);
+  const nXm = Math.min(Math.floor(xm70.length/2), xm30.length); let dXm = 0;
+  for (let t=0;t<nXm;t++){
+    const g = [xm70[2*t], xm70[2*t+1], {...xm30[t], name:xm30[t].name+' (offre Noël)'}], sum = g.reduce((s,x)=>s+x.c,0), target = sum - g[2].c;
+    dXm += g[2].c; let left = target;
+    g.forEach((x,k)=>{ const c = k<2 ? Math.max(1,Math.round(target*x.c/sum)) : Math.max(1,left); left -= c; pay.push({name:x.name,size:x.size,c,qty:1}); });
+  }
+  xm70.slice(nXm*2).concat(xm30.slice(nXm)).forEach(x=>pay.push({name:x.name,size:x.size,c:x.c,qty:1}));
+  if (dXm>0){ discC += dXm; rows.push({label:'Noël · '+(nXm>1 ? nXm+' parfums 30 mL offerts' : '30 mL offert'), c:dXm}); }
+  return {discC, rows, pay, manque: xm && !nXm ? {n70:Math.max(0,2-xm70.length), n30:Math.max(0,1-xm30.length)} : null};
 }
 const getDiscount = () => bfPlan().discC / 100;
 const getNetC = () => Math.round(getSubtotal()*100) - bfPlan().discC;
@@ -1045,6 +1074,7 @@ function updateCartUI(){
   const b = $('#cartCount'); b.textContent = count; b.classList.toggle('zero', !count);
   $('#cartSub').textContent = fmtPrice(getSubtotal());
   const pr = $('#cartPromoRow'); pr.hidden = !plan.discC; $('#cartPromo').textContent = plan.discC ? '−' + fmtPrice(plan.discC/100) : '';
+  $('#cartPromoLabel').textContent = BF_ON ? 'Remise Black Friday' : 'Remise de Noël';
   const sa = $('#cartShipAmt');
   if (cart.length && !ship){ sa.textContent = 'Offerte'; sa.className='free'; } else { sa.textContent = fmtPrice(SHIPPING_FEE); sa.className=''; }
   $('#cartTotal').textContent = fmtPrice(cart.length ? sub+ship : 0);
@@ -1067,15 +1097,36 @@ if (BF_ON && ['localhost','127.0.0.1'].includes(location.hostname)) window.__bf 
 function changeQty(key, d){ const i = cart.find(x=>x.key===key); if(!i) return; i.qty += d; if (i.qty<=0) cart = cart.filter(x=>x.key!==key); saveCart(); updateCartUI(); }
 
 /* ---------- Paiement (même appel que le site actuel) ---------- */
-function openCheckout(){
-  if (!cart.length) return;
+function renderCheckout(){
   const ship = getShipping();
   $('#coList').innerHTML = cart.map(i=>`<div class="row"><span>${esc(i.name)} · ${esc(i.size)} × ${i.qty}</span><span>${fmtPrice(i.price*i.qty)}</span></div>`).join('')
     + bfPlan().rows.map(r=>`<div class="row"><span>${esc(r.label)}</span><span>−${fmtPrice(r.c/100)}</span></div>`).join('')
     + `<div class="row"><span>Livraison</span><span${ship?'':' class="free"'}>${ship?fmtPrice(ship):'Offerte'}</span></div>`
     + `<div class="row" style="font-weight:700;border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Total TTC</span><span>${fmtPrice(getTotal())}</span></div>`;
-  $('#stripeError').textContent = '';
   const btn = $('#stripePayBtn'); btn.disabled = false; btn.textContent = 'Payer ' + fmtPrice(getTotal());
+}
+function promoMessage(){
+  const m = $('#promoMsg'), typed = normCode($('#promoCode').value);
+  m.className = 'promo-msg';
+  if (!typed){ m.textContent = ''; return; }
+  if (!promoActif()){ m.textContent = 'Ce code n\'est pas valable.'; m.classList.add('bad'); return; }
+  const plan = bfPlan(), x = plan.manque;
+  if (!x){ m.textContent = 'Code appliqué : votre 30 mL est offert.'; return; }
+  const a = [x.n70 ? x.n70+' parfum'+(x.n70>1?'s':'')+' 70 mL' : '', x.n30 ? '1 parfum 30 mL' : ''].filter(Boolean).join(' et ');
+  m.textContent = 'Code accepté. Ajoutez ' + a + ' à votre panier : le 30 mL sera offert (hors Élixirs et Prestige).';
+}
+function applyPromo(){
+  const typed = normCode($('#promoCode').value);
+  promoCode = (XM_ON && typed === XM_CODE) ? typed : '';
+  store.set('cheirobom_code', promoCode);
+  updateCartUI(); renderCheckout(); promoMessage();
+}
+function openCheckout(){
+  if (!cart.length) return;
+  $('#promoField').hidden = !XM_ON;
+  $('#promoCode').value = promoActif() ? promoCode : '';
+  renderCheckout(); promoMessage();
+  $('#stripeError').textContent = '';
   closeSheet('#cartSheet'); openSheet('#coSheet');
 }
 async function processPayment(){
@@ -1088,10 +1139,8 @@ async function processPayment(){
     const res = await fetch(`${BACKEND}/api/checkout`, {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({
-        items: [
-          ...bfPlan().pay.map(x=>({name:x.name, size:x.size, price:x.c/100, qty:x.qty})),
-          ...(getShipping() > 0 ? [{name:'Livraison', size:'', price:SHIPPING_FEE, qty:1}] : [])
-        ],
+        /* Pas de ligne « Livraison » : le serveur ajoute les frais (4,99 € sous 50 €, offerts dès 50 €). */
+        items: bfPlan().pay.map(x=>({name:x.name, size:x.size, price:x.c/100, qty:x.qty})),
         customer: {name, email}
       })
     });
@@ -1200,6 +1249,7 @@ document.addEventListener('click', e=>{
     case 'checkout': openCheckout(); break;
     case 'close-co': closeSheet('#coSheet'); break;
     case 'pay': processPayment(); break;
+    case 'promo': applyPromo(); break;
     case 'close-ok': closeSheet('#okSheet'); break;
     case 'review': window.submitReview(); break;
   }
@@ -1212,6 +1262,9 @@ document.addEventListener('keydown', e=>{
   if (top === '#pdSheet') closeProduct(); else closeSheet(top);
 });
 $('#pdAdd').addEventListener('click', ()=>{ if (pdItem && pdVar){ addToCart(pdItem, pdVar); closeProduct(); } });
+/* Le bon code s'applique dès qu'il est tapé ; Entrée ou « Appliquer » signalent un code refusé. */
+$('#promoCode').addEventListener('input', e=>{ if (normCode(e.target.value) === XM_CODE || promoCode) applyPromo(); else $('#promoMsg').textContent = ''; });
+$('#promoCode').addEventListener('keydown', e=>{ if (e.key === 'Enter'){ e.preventDefault(); applyPromo(); } });
 
 /* ---------- Démarrage ---------- */
 renderHomeStatic();
