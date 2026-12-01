@@ -156,6 +156,18 @@ h2.h2{font-family:var(--serif);font-weight:400;font-size:clamp(1.55rem,5.5vw,2.3
 .bfhome .bfk{font-size:.8rem;letter-spacing:.22em;text-transform:uppercase;opacity:.9;margin:0 0 6px}
 .bfhome h2{font-family:var(--serif);font-size:clamp(2.2rem,7vw,4rem);line-height:1;margin:0;font-weight:700;letter-spacing:.02em}
 .bfhome .bfd{margin:8px 0 18px;font-size:1.02rem}
+/* Décor de Noël (actif seulement pendant l'offre, jusqu'au 31/12) : classe « noel » posée sur <html> par le script. */
+.noel .banner{background:linear-gradient(90deg,#2C2416 0%,#40321a 50%,#2C2416 100%)}
+.noel .banner b{color:#F5E2A8;text-shadow:0 0 10px rgba(233,200,120,.65)}
+.noel .hero{background:radial-gradient(ellipse 55% 75% at 80% 20%,rgba(240,214,150,.55),transparent 72%),linear-gradient(160deg,#F7F1E7 0%,#EFE4D2 100%)}
+.noel h1.hero-t,.noel h2.h2{background:linear-gradient(100deg,#6b4b14 0%,#9a7228 40%,#7a5818 65%,#a07a2c 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#7a5818}
+#xmSnow{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none}
+.xm{max-width:1200px;margin:0 auto;padding:16px 16px 4px}
+.xm a{display:block;position:relative;overflow:hidden;border-radius:16px;box-shadow:0 8px 28px rgba(60,40,10,.18)}
+.xm img{display:block;width:100%;height:auto}
+.xm a::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:xmShine 5s ease-in-out infinite;pointer-events:none}
+@keyframes xmShine{0%,60%{left:-40%}100%{left:130%}}
+@media (prefers-reduced-motion: reduce){.xm a::after{animation:none;display:none}}
 .bfhome ul{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .bfhome li{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:9px 16px;font-size:.95rem}
 .bfhome li b{font-weight:700}
@@ -348,6 +360,7 @@ body.lock{overflow:hidden}
 
 <main id="viewHome">
   <section class="bfhome" id="bfHome" hidden></section>
+  <section class="xm" id="xmHome" hidden><a href="#" data-go="all" aria-label="Offre de Noël : voir les parfums"><picture><source media="(max-width:700px)" srcset="IMAGES/noel-carre.webp" width="760" height="760"><img src="IMAGES/noel-entete.webp" width="1600" height="500" alt="Noël : 2 parfums grand format achetés, 1 parfum 30 mL offert avec le code NOEL, jusqu'au 31 décembre. Livraison offerte dès 50 €."></picture></a></section>
   <section class="hero">
     <div class="wrap"><div class="hero-in" style="padding-left:0;padding-right:0">
       <p class="eyebrow">L'art olfactif accessible</p>
@@ -582,6 +595,7 @@ const BF_ON = (()=>{ const d = new Date().toLocaleDateString('sv-SE',{timeZone:'
    2 parfums Classique 70 mL achetés = 1 parfum Classique 30 mL offert (le moins cher). Cumulable par paire de 70 mL. */
 const XM_CODE = 'NOEL';
 const XM_ON = new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}) <= '2026-12-31';
+if (XM_ON && !BF_ON) document.documentElement.classList.add('noel');
 const CATS_NAV = ['femme','homme','mixte','soin','maquillage','corps','recharges','bebe','bienetre','maison','bougies','ambiance','brume'].concat(BF_ON ? ['blackfriday'] : []);
 const LABEL_CAT = {femme:'Femme',homme:'Homme',mixte:'Mixte',soin:'Soin',maquillage:'Maquillage',corps:'Corps',recharges:'Recharges',bebe:'Bébé',bienetre:'Bien-être',maison:'Maison',bougies:'Bougies',ambiance:'Ambiance',brume:'Brume',blackfriday:'Black Friday'};
 const LABEL_GAMME = {classique:'Classique 30 %',elixir:'Élixir 40 %',prestige:'Prestige'};
@@ -888,6 +902,7 @@ function renderHomeStatic(){
     const tb = document.querySelector('.banner'); if (tb){ tb.classList.add('bfon'); tb.innerHTML = `<span><b>BLACK FRIDAY</b> jusqu'au 27 novembre<span class="bx"> · 2 parfums achetés, le 3e offert · livraison offerte dès 50 €</span></span>`; }
   }
   if (XM_ON && !BF_ON){
+    $('#xmHome').hidden = false;
     const nb = document.querySelector('.banner'); if (nb) nb.innerHTML = `<span><b>Noël</b> : 30 mL offert avec le code <b>${XM_CODE}</b><span class="bx"> · pour 2 parfums 70 mL achetés, jusqu'au 31 décembre · livraison offerte dès 50 €</span></span>`;
   }
   const cats = [
@@ -1266,7 +1281,36 @@ $('#pdAdd').addEventListener('click', ()=>{ if (pdItem && pdVar){ addToCart(pdIt
 $('#promoCode').addEventListener('input', e=>{ if (normCode(e.target.value) === XM_CODE || promoCode) applyPromo(); else $('#promoMsg').textContent = ''; });
 $('#promoCode').addEventListener('keydown', e=>{ if (e.key === 'Enter'){ e.preventDefault(); applyPromo(); } });
 
+/* ---------- Paillettes dorées de Noël : légères, coupées si « réduire les animations », en pause onglet caché ---------- */
+function startSnow(){
+  if (!document.documentElement.classList.contains('noel')) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas'); cv.id = 'xmSnow'; cv.setAttribute('aria-hidden','true'); document.body.appendChild(cv);
+  const ctx = cv.getContext('2d'); if (!ctx) return;
+  const mk = (rgb, a) => { const s = document.createElement('canvas'); s.width = s.height = 32; const g = s.getContext('2d'), r = g.createRadialGradient(16,16,0,16,16,16);
+    r.addColorStop(0,`rgba(${rgb},${a})`); r.addColorStop(.35,`rgba(${rgb},${a*.55})`); r.addColorStop(1,`rgba(${rgb},0)`); g.fillStyle = r; g.fillRect(0,0,32,32); return s; };
+  const sprites = [mk('226,182,92',.95), mk('240,208,128',.9), mk('255,246,222',.95)];
+  let W = 0, H = 0, ps = [], last = 0, run = true;
+  const fit = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; const n = W < 700 ? 22 : 40; while (ps.length < n) ps.push(spawn(true)); ps.length = n; };
+  const spawn = first => ({x:Math.random()*W, y:first ? Math.random()*H : -20, s:6+Math.random()*12, v:14+Math.random()*26, sw:8+Math.random()*18, ph:Math.random()*6.28, k:(Math.random()*3)|0});
+  fit(); addEventListener('resize', fit);
+  document.addEventListener('visibilitychange', () => { run = !document.hidden; if (run){ last = 0; requestAnimationFrame(tick); } });
+  function tick(t){
+    if (!run) return;
+    const dt = last ? Math.min((t-last)/1000, .1) : 0; last = t;
+    ctx.clearRect(0,0,W,H);
+    for (const p of ps){
+      p.y += p.v*dt; p.ph += dt*.9;
+      if (p.y > H+20){ Object.assign(p, spawn(false)); p.x = Math.random()*W; }
+      const tw = .55 + .45*Math.sin(p.ph*2.2 + p.x);
+      ctx.globalAlpha = tw; ctx.drawImage(sprites[p.k], p.x + Math.sin(p.ph)*p.sw - p.s/2, p.y - p.s/2, p.s, p.s);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
 /* ---------- Démarrage ---------- */
+startSnow();
 renderHomeStatic();
 renderReviews();
 setupSearch(document.querySelector('[data-search="hero"]'), true);
