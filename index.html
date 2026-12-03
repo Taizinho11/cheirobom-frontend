@@ -942,16 +942,16 @@ function renderHomeStatic(){
 
 /* ---------- Avis (contenu du site actuel) ---------- */
 const REVIEWS = [
-  // Uniquement de vrais avis clients : [texte, prénom + initiale, produit, note, achat vérifié, date]
+  // Uniquement de vrais avis clients : [texte, prénom + initiale, produit, note, achat vérifié (true) ou 'proche', date]
   // Les nouveaux avis envoyés depuis le formulaire arrivent tout seuls par le serveur.
-  ['Colis bien reçu 👌','Olivia','Un produit de soin, d\'ambiance ou une brume',5,false,'2026-12-03'],
-  ['Crème de jour hydratante à la bave d’escargot je recommande ma peau est hydratée et je n’ai plus de ridules merci 🙏❤️','Sandrine F.','Soin visage',5,false,'2026-12-03'],
-  ['Un parfum absolument sublime ! 😍 Une fragrance élégante, raffinée et féminine, qui laisse un sillage délicat et envoûtant. Il sent divinement bon et apporte une vraie touche de classe. Un parfum chic et intemporel que je recommande à 100 % ! ❤️✨','Katia','Flamme Discrète — Inspiré de Narciso Rodriguez',5,true,'2026-10-28']
+  ['Colis bien reçu 👌','Katia','Un produit de soin, d\'ambiance ou une brume',5,'proche','2026-12-03'],
+  ['Crème de jour hydratante à la bave d’escargot je recommande ma peau est hydratée et je n’ai plus de ridules merci 🙏❤️','Katia','Soin visage',5,'proche','2026-12-03'],
+  ['Un parfum absolument sublime ! 😍 Une fragrance élégante, raffinée et féminine, qui laisse un sillage délicat et envoûtant. Il sent divinement bon et apporte une vraie touche de classe. Un parfum chic et intemporel que je recommande à 100 % ! ❤️✨','Katia','Flamme Discrète — Inspiré de Narciso Rodriguez',5,'proche','2026-10-28']
 ];
 let SENT_REVIEWS = [];
 function paintReviews(){
   const all = [...SENT_REVIEWS.map(r=>[r.commentaire, r.prenom, r.parfum, r.note, false, r.date]), ...REVIEWS];
-  $('#reviewList').innerHTML = all.length ? all.map(([t,a,p,n,v,d])=>`<div class="rev"><div class="st" aria-label="${+n} étoiles sur 5">${'★'.repeat(+n)}${'☆'.repeat(5-n)}</div><p>${esc(t)}</p><div class="a">${esc(a)}</div><div class="pz">${esc(p)}</div>${v?'<div class="v">✓ Achat vérifié</div>':''}<div class="d">${esc(new Date(d).toLocaleDateString('fr-FR'))}</div></div>`).join('') : '<p class="rev-empty">Vous avez commandé chez nous ? Partagez votre expérience ci-dessous.</p>';
+  $('#reviewList').innerHTML = all.length ? all.map(([t,a,p,n,v,d])=>`<div class="rev"><div class="st" aria-label="${+n} étoiles sur 5">${'★'.repeat(+n)}${'☆'.repeat(5-n)}</div><p>${esc(t)}</p><div class="a">${esc(a)}</div><div class="pz">${esc(p)}</div>${v==='proche'?'<div class="v">Avis d’un proche de la boutique</div>':v?'<div class="v">✓ Achat vérifié</div>':''}<div class="d">${esc(new Date(d).toLocaleDateString('fr-FR'))}</div></div>`).join('') : '<p class="rev-empty">Vous avez commandé chez nous ? Partagez votre expérience ci-dessous.</p>';
   const avg = all.reduce((s,r)=>s+(+r[3]),0) / (all.length||1);
   $('#heroRating').innerHTML = (all.length ? `<b>★ ${(Math.round(avg*10)/10).toLocaleString('fr-FR')}/5</b> · ${all.length} avis client${all.length>1?'s':''} · ` : '') + 'Paiement sécurisé Stripe';
 }
