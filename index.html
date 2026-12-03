@@ -1291,8 +1291,8 @@ function startSnow(){
     r.addColorStop(0,`rgba(${rgb},${a})`); r.addColorStop(.35,`rgba(${rgb},${a*.55})`); r.addColorStop(1,`rgba(${rgb},0)`); g.fillStyle = r; g.fillRect(0,0,32,32); return s; };
   const sprites = [mk('226,182,92',.95), mk('240,208,128',.9), mk('255,246,222',.95)];
   let W = 0, H = 0, ps = [], last = 0, run = true;
-  const fit = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; const n = W < 700 ? 22 : 40; while (ps.length < n) ps.push(spawn(true)); ps.length = n; };
-  const spawn = first => ({x:Math.random()*W, y:first ? Math.random()*H : -20, s:6+Math.random()*12, v:14+Math.random()*26, sw:8+Math.random()*18, ph:Math.random()*6.28, k:(Math.random()*3)|0});
+  const fit = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; const n = W < 700 ? 60 : 130; while (ps.length < n) ps.push(spawn(true)); ps.length = n; };
+  const spawn = first => ({x:Math.random()*W, y:first ? Math.random()*H : -20, s:5+Math.random()*(Math.random()<.12 ? 22 : 12), v:14+Math.random()*26, sw:8+Math.random()*18, ph:Math.random()*6.28, k:(Math.random()*3)|0});
   fit(); addEventListener('resize', fit);
   document.addEventListener('visibilitychange', () => { run = !document.hidden; if (run){ last = 0; requestAnimationFrame(tick); } });
   function tick(t){
