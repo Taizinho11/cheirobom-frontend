@@ -304,6 +304,8 @@ select.sort{width:100%;height:44px;border:1px solid var(--line2);border-radius:1
 .rev .a{font-weight:600;font-size:.9rem}
 .rev .pz{font-size:.8rem;color:var(--muted)}
 .rev .v{font-size:.76rem;color:var(--ok);font-weight:600;margin-top:4px}
+.rev .d{font-size:.76rem;color:var(--muted);margin-top:4px}
+.rev-note{font-size:.76rem;color:var(--muted);margin-top:10px}
 .wr{max-width:640px;margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
 .wr h3{font-family:var(--serif);font-weight:400;font-size:1.4rem;margin-bottom:14px}
 .stars{display:flex;gap:4px}
@@ -375,7 +377,7 @@ body.lock{overflow:hidden}
         <div class="suggest" role="listbox" hidden></div>
       </div>
       <div class="quick" id="heroChips"></div>
-      <p class="rating"><b>★ 4,8/5</b> · 8 avis clients · Paiement sécurisé Stripe</p>
+      <p class="rating" id="heroRating">Paiement sécurisé Stripe</p>
     </div></div>
   </section>
 
@@ -423,10 +425,12 @@ body.lock{overflow:hidden}
         </div>
         <div class="field"><label for="wrf-parfum">Parfum acheté</label><select id="wrf-parfum"></select><div class="err" id="err-parfum"></div></div>
         <div class="field"><label>Note</label><div class="stars" id="wrfStars" role="radiogroup" aria-label="Note sur 5"></div><div class="err" id="err-note"></div></div>
-        <div class="field"><label for="wrf-comment">Commentaire</label><textarea id="wrf-comment"></textarea><div class="err" id="err-comment"></div></div>
+        <div class="field"><label for="wrf-comment">Commentaire</label><textarea id="wrf-comment" maxlength="480"></textarea><div class="err" id="err-comment"></div></div>
         <button class="btn" id="wrfSubmitBtn" data-act="review" style="width:auto">Publier mon avis</button>
+        <div class="err" id="err-envoi"></div>
+        <p class="rev-note">Les avis, bons ou mauvais, sont publiés dès leur envoi puis vérifiés. Nous retirons seulement les messages injurieux, hors sujet ou frauduleux.</p>
       </div>
-      <div class="wr" id="reviewConfirm" hidden><h3>Merci pour votre avis !</h3><p style="color:var(--muted)">Votre avis a bien été transmis. Il sera publié après modération.</p></div>
+      <div class="wr" id="reviewConfirm" hidden><h3>Merci pour votre avis !</h3><p style="color:var(--muted)" id="reviewDone">Votre avis est en ligne.</p></div>
     </div>
   </section>
 </main>
@@ -938,11 +942,25 @@ function renderHomeStatic(){
 
 /* ---------- Avis (contenu du site actuel) ---------- */
 const REVIEWS = [
-  // Uniquement de vrais avis clients : [texte, prénom + initiale, produit]
-  ['Un parfum absolument sublime ! 😍 Une fragrance élégante, raffinée et féminine, qui laisse un sillage délicat et envoûtant. Il sent divinement bon et apporte une vraie touche de classe. Un parfum chic et intemporel que je recommande à 100 % ! ❤️✨','Katia','Flamme Discrète — Inspiré de Narciso Rodriguez']
+  // Uniquement de vrais avis clients : [texte, prénom + initiale, produit, note, achat vérifié, date]
+  // Les nouveaux avis envoyés depuis le formulaire arrivent tout seuls par le serveur.
+  ['Colis bien reçu 👌','Olivia','Un produit de soin, d\'ambiance ou une brume',5,false,'2026-12-03'],
+  ['Crème de jour hydratante à la bave d’escargot je recommande ma peau est hydratée et je n’ai plus de ridules merci 🙏❤️','Sandrine F.','Soin visage',5,false,'2026-12-03'],
+  ['Un parfum absolument sublime ! 😍 Une fragrance élégante, raffinée et féminine, qui laisse un sillage délicat et envoûtant. Il sent divinement bon et apporte une vraie touche de classe. Un parfum chic et intemporel que je recommande à 100 % ! ❤️✨','Katia','Flamme Discrète — Inspiré de Narciso Rodriguez',5,true,'2026-10-28']
 ];
+let SENT_REVIEWS = [];
+function paintReviews(){
+  const all = [...SENT_REVIEWS.map(r=>[r.commentaire, r.prenom, r.parfum, r.note, false, r.date]), ...REVIEWS];
+  $('#reviewList').innerHTML = all.length ? all.map(([t,a,p,n,v,d])=>`<div class="rev"><div class="st" aria-label="${+n} étoiles sur 5">${'★'.repeat(+n)}${'☆'.repeat(5-n)}</div><p>${esc(t)}</p><div class="a">${esc(a)}</div><div class="pz">${esc(p)}</div>${v?'<div class="v">✓ Achat vérifié</div>':''}<div class="d">${esc(new Date(d).toLocaleDateString('fr-FR'))}</div></div>`).join('') : '<p class="rev-empty">Vous avez commandé chez nous ? Partagez votre expérience ci-dessous.</p>';
+  const avg = all.reduce((s,r)=>s+(+r[3]),0) / (all.length||1);
+  $('#heroRating').innerHTML = (all.length ? `<b>★ ${(Math.round(avg*10)/10).toLocaleString('fr-FR')}/5</b> · ${all.length} avis client${all.length>1?'s':''} · ` : '') + 'Paiement sécurisé Stripe';
+}
+async function loadReviews(){
+  try{ const r = await fetch(BACKEND + '/api/reviews'); if(!r.ok) return; const d = await r.json(); if(Array.isArray(d.reviews)){ SENT_REVIEWS = d.reviews.filter(x=>x.note>=1 && x.note<=5); paintReviews(); } }catch(_){}
+}
 function renderReviews(){
-  $('#reviewList').innerHTML = REVIEWS.length ? REVIEWS.map(([t,a,p])=>`<div class="rev"><div class="st" aria-label="5 étoiles sur 5">★★★★★</div><p>${esc(t)}</p><div class="a">${esc(a)}</div><div class="pz">${esc(p)}</div><div class="v">✓ Achat vérifié</div></div>`).join('') : '<p class="rev-empty">Vous avez commandé chez nous ? Partagez votre expérience ci-dessous.</p>';
+  paintReviews();
+  loadReviews();
   const names = [...new Set(ITEMS.filter(i=>PERFUME.has(i.cat)).map(i=>marqueDe(i.p.inspir) ? `${i.p.name} — Inspiré de ${marqueDe(i.p.inspir)}` : i.p.name))].sort((a,b)=>a.localeCompare(b,'fr'));
   $('#wrf-parfum').innerHTML = '<option value="">— Sélectionnez un parfum —</option>' + names.map(n=>`<option>${esc(n)}</option>`).join('') + '<option>Un produit de soin, d\'ambiance ou une brume</option>';
   let rating = 0;
@@ -963,7 +981,16 @@ function renderReviews(){
     chk('err-comment', comment.length>=10, 'Écrivez au moins 10 caractères.');
     if (!ok) return;
     const btn = $('#wrfSubmitBtn'); btn.disabled = true; btn.textContent = 'Envoi en cours…';
-    try{ await fetch(BACKEND + '/api/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prenom,email,parfum,note:rating,commentaire:comment})}); }catch(_){}
+    $('#err-envoi').textContent = '';
+    let res = null, data = {};
+    try{ res = await fetch(BACKEND + '/api/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prenom,email,parfum,note:rating,commentaire:comment})}); data = await res.json(); }catch(_){}
+    if (!res || !res.ok){
+      btn.disabled = false; btn.textContent = 'Publier mon avis';
+      $('#err-envoi').textContent = data.error || 'Envoi impossible pour le moment. Réessayez dans une minute.';
+      return;
+    }
+    if (data.published){ SENT_REVIEWS = [{commentaire:comment,prenom,parfum,note:rating,date:new Date().toISOString()}, ...SENT_REVIEWS]; paintReviews(); }
+    else $('#reviewDone').textContent = 'Votre avis a bien été transmis. Il sera publié après vérification.';
     $('#reviewForm').hidden = true; $('#reviewConfirm').hidden = false;
   };
 }
