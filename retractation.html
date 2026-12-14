@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Renoncer au contrat — Cheirobom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#B8924A;--gold-light:#D4A96A;--gold-pale:#F0E0C0;
+  --bg:#F5EFE4;--bg2:#EDE4D3;--bg3:#E4D8C4;--card:#FDFAF5;
+  --dark:#2C2416;--dark2:#4A3C28;--text:#3D3020;
+  --text-dim:rgba(61,48,32,.55);--border:rgba(184,146,74,.25);
+  --border-dark:rgba(184,146,74,.45);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Jost',sans-serif;font-weight:300;line-height:1.75;padding:6rem 1.5rem 4rem;max-width:820px;margin:0 auto}
+h1{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:2.6rem;color:var(--dark);margin-bottom:.3em;letter-spacing:.01em}
+h1 em{font-style:italic;color:var(--gold)}
+.legal-updated{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin-bottom:3rem}
+h2{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:1.5rem;color:var(--dark2);margin:2.5rem 0 .8rem;padding-bottom:.4rem;border-bottom:1px solid var(--border)}
+h3{font-size:.95rem;font-weight:500;color:var(--dark2);margin:1.3rem 0 .4rem;text-transform:uppercase;letter-spacing:.04em}
+p{margin-bottom:1rem;font-size:.92rem;color:var(--text)}
+ul,ol{margin:0 0 1rem 1.4rem;font-size:.92rem}
+li{margin-bottom:.4rem}
+a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--border-dark)}
+a:hover{color:var(--gold-light)}
+table{width:100%;border-collapse:collapse;margin:1rem 0 1.5rem;font-size:.88rem}
+td,th{padding:.6rem .8rem;border-bottom:1px solid var(--border);text-align:left}
+th{color:var(--dark2);font-weight:500}
+.legal-note{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--gold);padding:1rem 1.3rem;font-size:.82rem;color:var(--text-dim);margin:1.5rem 0}
+.legal-flag{background:#f7ebd8;border:1px dashed var(--gold);color:var(--dark2);padding:.15rem .5rem;font-size:.8em;font-weight:500}
+footer.legal-footer{margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);font-size:.7rem;color:var(--text-dim)}
+footer.legal-footer a{color:var(--text-dim)}
+.back-link{display:inline-block;margin-bottom:2rem;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border)}
+label{display:block;font-size:.85rem;margin:0 0 1rem}
+input,textarea{display:block;width:100%;margin-top:.3rem;padding:.8rem;font:inherit;font-size:16px;border:1px solid var(--border-dark);border-radius:4px;background:var(--card);color:var(--dark)}
+button{font:inherit;font-weight:500;cursor:pointer;padding:.9rem 1.6rem;border-radius:30px;border:1px solid var(--dark);background:var(--dark);color:#fff;margin:0 .6rem .6rem 0}
+button.ghost{background:none;color:var(--dark)}
+button:disabled{opacity:.5}
+[hidden]{display:none!important}
+@media print{.back-link,footer,button{display:none}}
+</style>
+</head>
+<body>
+<a href="/" class="back-link">← Retour au site</a>
+<h1>Renoncer au <em>contrat ici</em></h1>
+<p>Vous avez 14 jours après la réception de votre commande pour vous rétracter, sans donner de motif. Un produit dont le scellé a été ouvert ne peut pas être repris (hygiène). Détails : <a href="/cgv.html">CGV, articles 7 et 8</a>.</p>
+
+<form id="f">
+<label>Nom et prénom<input name="nom" autocomplete="name" maxlength="80" required></label>
+<label>E-mail (pour l'accusé de réception)<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
+<label>Numéro de commande, ou date de la commande<input name="commande" maxlength="120" required></label>
+<label>Produits concernés (laisser vide pour toute la commande)<textarea name="produits" rows="3" maxlength="500"></textarea></label>
+<button>Continuer</button>
+</form>
+
+<section id="confirm" hidden>
+<h2>Vérifiez puis confirmez</h2>
+<p id="recap" style="white-space:pre-line"></p>
+<button type="button" id="ok">Confirmer la rétractation</button>
+<button type="button" id="edit" class="ghost">Modifier</button>
+</section>
+
+<section id="done" hidden>
+<h2>Rétractation enregistrée</h2>
+<p id="receipt" style="white-space:pre-line"></p>
+<p id="ack"></p>
+<button type="button" id="print">Imprimer ou enregistrer en PDF</button>
+</section>
+
+<p id="err" role="alert" style="color:#9b3322"></p>
+
+<footer class="legal-footer">
+<p>Cheirobom · <a href="/mentions-legales.html">Mentions légales</a> · <a href="/cgv.html">CGV</a> · <a href="/confidentialite.html">Confidentialité</a> · <a href="/cookies.html">Cookies</a></p>
+</footer>
+<script>
+const $ = id => document.getElementById(id);
+const data = () => Object.fromEntries(new FormData($('f')));
+const recap = d => `Nom : ${d.nom}\nE-mail : ${d.email}\nCommande : ${d.commande}\nProduits : ${d.produits || 'toute la commande'}`;
+const show = id => { ['f','confirm','done'].forEach(x => $(x).hidden = x !== id); $('err').textContent = ''; };
+
+$('f').addEventListener('submit', e => { e.preventDefault(); $('recap').textContent = recap(data()); show('confirm'); });
+$('edit').onclick = () => show('f');
+$('print').onclick = () => window.print();
+$('ok').onclick = async () => {
+  $('ok').disabled = true; $('ok').textContent = 'Envoi…'; $('err').textContent = '';
+  try {
+    const res = await fetch('https://cheirobom-backend.onrender.com/api/retractation', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data())
+    });
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.error);
+    show('done');
+    $('receipt').textContent = `Référence : ${r.reference}\nReçue le : ${r.date}\n${recap(r)}`;
+    $('ack').textContent = r.ackSent
+      ? 'Un accusé de réception vient de vous être envoyé par e-mail.'
+      : "L'accusé de réception automatique n'a pas pu partir : enregistrez cette page. Nous vous le confirmerons par e-mail.";
+  } catch (err) {
+    $('err').textContent = err instanceof TypeError || !err.message
+      ? 'Envoi impossible. Écrivez-nous à boutique.cheirobom@gmail.com : votre e-mail vaut rétractation.'
+      : err.message;
+  }
+  $('ok').disabled = false; $('ok').textContent = 'Confirmer la rétractation';
+};
+</script>
+</body>
+</html>
