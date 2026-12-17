@@ -978,8 +978,9 @@ function paintPdReviews(){
 function paintReviews(){
   const all = [...SENT_REVIEWS.map(r=>[r.commentaire, r.prenom, r.parfum, r.note, false, r.date]), ...REVIEWS];
   $('#reviewList').innerHTML = all.length ? all.map(([t,a,p,n,v,d])=>`<div class="rev"><div class="st" aria-label="${+n} étoiles sur 5">${'★'.repeat(+n)}${'☆'.repeat(5-n)}</div><p>${esc(t)}</p><div class="a">${esc(a)}</div><div class="pz">${esc(p)}</div>${v==='proche'?'<div class="v">Avis d’un proche de la boutique</div>':v?'<div class="v">✓ Achat vérifié</div>':''}<div class="d">${esc(new Date(d).toLocaleDateString('fr-FR'))}</div></div>`).join('') : '<p class="rev-empty">Vous avez commandé chez nous ? Partagez votre expérience ci-dessous.</p>';
-  const avg = all.reduce((s,r)=>s+(+r[3]),0) / (all.length||1);
-  $('#heroRating').innerHTML = (all.length ? `<b>★ ${(Math.round(avg*10)/10).toLocaleString('fr-FR')}/5</b> · ${all.length} avis client${all.length>1?'s':''} · ` : '') + 'Paiement sécurisé Stripe';
+  const clients = all.filter(r=>r[4] !== 'proche'); // les avis de proches ne comptent pas dans la note
+  const avg = clients.reduce((s,r)=>s+(+r[3]),0) / (clients.length||1);
+  $('#heroRating').innerHTML = (clients.length ? `<b>★ ${(Math.round(avg*10)/10).toLocaleString('fr-FR')}/5</b> · ${clients.length} avis client${clients.length>1?'s':''} · ` : '') + 'Paiement sécurisé Stripe';
 }
 async function loadReviews(){
   try{ const r = await fetch(BACKEND + '/api/reviews'); if(!r.ok) return; const d = await r.json(); if(Array.isArray(d.reviews)){ SENT_REVIEWS = d.reviews.filter(x=>x.note>=1 && x.note<=5); paintReviews(); paintPdReviews(); } }catch(_){}
