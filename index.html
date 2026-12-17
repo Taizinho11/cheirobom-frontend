@@ -256,6 +256,10 @@ select.sort{width:100%;height:44px;border:1px solid var(--line2);border-radius:1
 .var{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line2);background:#fff;font-size:.92rem;text-align:left;line-height:1.25}
 .var small{display:block;color:var(--muted);font-size:.8rem}
 .var[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pd-trust{list-style:none;margin:16px 0 4px;padding:12px 14px;border-radius:12px;background:var(--gold-l);display:grid;gap:6px;font-size:.84rem;color:var(--ink2)}
+.pd-revs{margin:12px 0 6px;font-size:.88rem;color:var(--ink2);display:grid;gap:8px}
+.pd-revs blockquote{margin:0;padding:10px 12px;border:1px solid rgba(0,0,0,.08);border-radius:12px}
+.pd-revs small{display:block;margin-top:4px;color:var(--muted)}
 .pd-price{font-family:var(--serif);font-size:1.9rem}
 
 .cart .sheet{left:auto;top:0;right:0;bottom:0;width:min(440px,100vw);max-height:none;border-radius:0}
@@ -363,7 +367,7 @@ body.lock{overflow:hidden}
 
 <main id="viewHome">
   <section class="bfhome" id="bfHome" hidden></section>
-  <section class="xm" id="xmHome" hidden><a href="#" data-go="all" aria-label="Offre de Noël : voir les parfums"><picture><source media="(max-width:700px)" srcset="IMAGES/noel-carre.webp" width="760" height="760"><img src="IMAGES/noel-entete.webp" width="1600" height="500" alt="Noël : 2 parfums grand format achetés, 1 parfum 30 mL offert avec le code NOEL, jusqu'au 31 décembre. Livraison offerte dès 50 €."></picture></a></section>
+  <section class="xm" id="xmHome" hidden><a href="#" data-go="all" aria-label="Offre de Noël : voir les parfums"><picture><source media="(max-width:700px)" srcset="IMAGES/noel-carre.webp?v=2" width="760" height="760"><img src="IMAGES/noel-entete.webp?v=2" width="1600" height="500" alt="Noël : 2 parfums 70 mL achetés, 1 parfum 30 mL offert avec le code NOEL, parfums Classique, hors Élixir et Prestige, jusqu'au 31 décembre. Livraison offerte dès 50 €."></picture></a></section>
   <section class="hero">
     <div class="wrap"><div class="hero-in" style="padding-left:0;padding-right:0">
       <p class="eyebrow">L'art olfactif accessible</p>
@@ -522,6 +526,12 @@ body.lock{overflow:hidden}
           <div class="pyr" id="pdNotes"></div>
           <p class="vars-l">Choisissez votre format</p>
           <div class="vars" id="pdVars" role="radiogroup" aria-label="Format"></div>
+          <ul class="pd-trust">
+            <li>🚚 Livraison en 3 à 5 jours ouvrés (délai estimé) · 4,99 €, offerte dès 50 €</li>
+            <li>📍 Retrait gratuit à Vallauris en 1 à 2 jours ouvrés</li>
+            <li>🔒 Paiement sécurisé Stripe</li>
+          </ul>
+          <div class="pd-revs" id="pdRevs" hidden></div>
         </div>
       </div>
     </div>
@@ -951,6 +961,20 @@ const REVIEWS = [
   ['Un parfum absolument sublime ! 😍 Une fragrance élégante, raffinée et féminine, qui laisse un sillage délicat et envoûtant. Il sent divinement bon et apporte une vraie touche de classe. Un parfum chic et intemporel que je recommande à 100 % ! ❤️✨','Katia','Flamme Discrète — Inspiré de Narciso Rodriguez',5,'proche','2026-10-28']
 ];
 let SENT_REVIEWS = [];
+/* Avis sur la fiche produit : ceux du produit (les avis de proches restent signalés), sinon la note des avis clients hors proches. */
+function paintPdReviews(){
+  const box = $('#pdRevs'); if (!box || !pdItem) return;
+  const name = pdItem.p.name;
+  const all = [...SENT_REVIEWS.map(r=>[r.commentaire, r.prenom, r.parfum, r.note, false, r.date]), ...REVIEWS];
+  const mine = all.filter(r=>String(r[2]||'').split(' — ')[0] === name);
+  const clients = all.filter(r=>r[4] !== 'proche');
+  let h = mine.map(([t,a,,n,v])=>`<blockquote><span aria-label="${+n} étoiles sur 5">${'★'.repeat(+n)}${'☆'.repeat(5-n)}</span> ${esc(t)}<small>${esc(a)}${v==='proche'?' · avis d’un proche de la boutique':''}</small></blockquote>`).join('');
+  if (!mine.length && clients.length){
+    const avg = clients.reduce((s,r)=>s+(+r[3]),0)/clients.length;
+    h = `<div><b>★ ${(Math.round(avg*10)/10).toLocaleString('fr-FR')}/5</b> sur ${clients.length} avis client${clients.length>1?'s':''} de la boutique</div>`;
+  }
+  box.hidden = !h; box.innerHTML = h;
+}
 function paintReviews(){
   const all = [...SENT_REVIEWS.map(r=>[r.commentaire, r.prenom, r.parfum, r.note, false, r.date]), ...REVIEWS];
   $('#reviewList').innerHTML = all.length ? all.map(([t,a,p,n,v,d])=>`<div class="rev"><div class="st" aria-label="${+n} étoiles sur 5">${'★'.repeat(+n)}${'☆'.repeat(5-n)}</div><p>${esc(t)}</p><div class="a">${esc(a)}</div><div class="pz">${esc(p)}</div>${v==='proche'?'<div class="v">Avis d’un proche de la boutique</div>':v?'<div class="v">✓ Achat vérifié</div>':''}<div class="d">${esc(new Date(d).toLocaleDateString('fr-FR'))}</div></div>`).join('') : '<p class="rev-empty">Vous avez commandé chez nous ? Partagez votre expérience ci-dessous.</p>';
@@ -958,7 +982,7 @@ function paintReviews(){
   $('#heroRating').innerHTML = (all.length ? `<b>★ ${(Math.round(avg*10)/10).toLocaleString('fr-FR')}/5</b> · ${all.length} avis client${all.length>1?'s':''} · ` : '') + 'Paiement sécurisé Stripe';
 }
 async function loadReviews(){
-  try{ const r = await fetch(BACKEND + '/api/reviews'); if(!r.ok) return; const d = await r.json(); if(Array.isArray(d.reviews)){ SENT_REVIEWS = d.reviews.filter(x=>x.note>=1 && x.note<=5); paintReviews(); } }catch(_){}
+  try{ const r = await fetch(BACKEND + '/api/reviews'); if(!r.ok) return; const d = await r.json(); if(Array.isArray(d.reviews)){ SENT_REVIEWS = d.reviews.filter(x=>x.note>=1 && x.note<=5); paintReviews(); paintPdReviews(); } }catch(_){}
 }
 function renderReviews(){
   paintReviews();
@@ -1018,6 +1042,7 @@ function openProduct(id, fromHash){
   $('#pdNotes').innerHTML = rows.map(([l,v])=>`<div><span>${l}</span>${esc(v)}</div>`).join('');
   $('#pdVars').innerHTML = vars.map((v,i)=>`<button class="var" role="radio" aria-checked="${i===0}" data-var="${i}">${esc(v.size)}<small>${fmtPrice(parseFloat(v.price))}</small></button>`).join('');
   updatePdPrice();
+  paintPdReviews();
   if (!fromHash) history.pushState({fromSite:true},'','#produit/'+id);
   openSheet('#pdSheet');
 }
