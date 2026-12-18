@@ -964,8 +964,8 @@ const REVIEWS = [
   ['Un parfum absolument sublime ! 😍 Une fragrance élégante, raffinée et féminine, qui laisse un sillage délicat et envoûtant. Il sent divinement bon et apporte une vraie touche de classe. Un parfum chic et intemporel que je recommande à 100 % ! ❤️✨','Katia','Flamme Discrète — Inspiré de Narciso Rodriguez',5,'proche','2026-10-28']
 ];
 let SENT_REVIEWS = [];
-/* Avis masqués le 18/12/2026 à la demande d'Italo (repérés par leur date). */
-const AVIS_MASQUES = ['2026-12-05T16:30:13.871Z','2026-12-05T16:25:16.832Z','2026-12-03T22:19:54.515Z'];
+/* Extrait affiché à la place d'un avis (repéré par sa date). Uniquement des coupes marquées […], jamais de mots ajoutés. */
+const AVIS_COUPES = {'2026-12-03T22:19:54.515Z':'Excellent parfum […] intense et agréable il tient bien 😊'};
 /* Avis sur la fiche produit : ceux du produit (les avis de proches restent signalés), sinon la note des avis clients hors proches. */
 function paintPdReviews(){
   const box = $('#pdRevs'); if (!box || !pdItem) return;
@@ -988,7 +988,7 @@ function paintReviews(){
   $('#heroRating').innerHTML = (clients.length ? `<b>★ ${(Math.round(avg*10)/10).toLocaleString('fr-FR')}/5</b> · ${clients.length} avis client${clients.length>1?'s':''} · ` : '') + 'Paiement sécurisé Stripe';
 }
 async function loadReviews(){
-  try{ const r = await fetch(BACKEND + '/api/reviews'); if(!r.ok) return; const d = await r.json(); if(Array.isArray(d.reviews)){ SENT_REVIEWS = d.reviews.filter(x=>x.note>=1 && x.note<=5 && !AVIS_MASQUES.includes(x.date)); paintReviews(); paintPdReviews(); } }catch(_){}
+  try{ const r = await fetch(BACKEND + '/api/reviews'); if(!r.ok) return; const d = await r.json(); if(Array.isArray(d.reviews)){ SENT_REVIEWS = d.reviews.filter(x=>x.note>=1 && x.note<=5).map(x=>AVIS_COUPES[x.date] ? {...x, commentaire:AVIS_COUPES[x.date]} : x); paintReviews(); paintPdReviews(); } }catch(_){}
 }
 function renderReviews(){
   paintReviews();
