@@ -337,7 +337,7 @@ footer{background:var(--ink);color:#E9DFCC;padding:44px 0 28px;margin-top:10px}
 .ok-box h2{font-family:var(--serif);font-weight:400;font-size:1.8rem;margin:10px 0}
 .ok-box p{color:var(--muted);margin-bottom:20px}
 body.lock{overflow:hidden}
-.bx{display:none}@media(min-width:720px){.bx{display:inline}}
+.noelnote{margin:10px 16px;padding:10px 14px;border:1px solid #c9a46a;border-radius:12px;background:#faf3e6;color:#3a2c1e;font-size:.9rem;text-align:center}.bx{display:none}@media(min-width:720px){.bx{display:inline}}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -367,6 +367,7 @@ body.lock{overflow:hidden}
 
 <main id="viewHome">
   <section class="bfhome" id="bfHome" hidden></section>
+  <p class="noelnote" hidden>Commande passée maintenant : livraison non garantie avant le 24 décembre.</p>
   <section class="xm" id="xmHome" hidden><a href="#" data-go="all" aria-label="Offre de Noël : voir les parfums"><picture><source media="(max-width:700px)" srcset="IMAGES/noel-carre.webp?v=2" width="760" height="760"><img src="IMAGES/noel-entete.webp?v=2" width="1600" height="500" alt="Noël : 2 parfums 70 mL achetés, 1 parfum 30 mL offert avec le code NOEL, parfums Classique, hors Élixir et Prestige, jusqu'au 31 décembre. Livraison offerte dès 50 €."></picture></a></section>
   <section class="hero">
     <div class="wrap"><div class="hero-in" style="padding-left:0;padding-right:0">
@@ -376,7 +377,7 @@ body.lock{overflow:hidden}
       <div class="search" data-search="hero">
         <label class="search-box"><span class="sr">Rechercher un parfum</span>
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" placeholder="Un parfum connu ? ex. Miss Dior" autocomplete="off" enterkeyhint="search" aria-autocomplete="list">
+          <input type="search" placeholder="Un parfum connu ? Tapez la marque" autocomplete="off" enterkeyhint="search" aria-autocomplete="list">
           <button type="button" class="clear" data-act="clear" aria-label="Effacer" hidden>✕</button>
         </label>
         <div class="suggest" role="listbox" hidden></div>
@@ -563,6 +564,7 @@ body.lock{overflow:hidden}
   <div class="scrim" data-act="close-co"></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="coTitle">
     <div class="sheet-h"><h2 id="coTitle">Paiement sécurisé</h2><button class="x" data-act="close-co" aria-label="Fermer">✕</button></div>
+    <p class="noelnote" hidden>Commande passée maintenant : livraison non garantie avant le 24 décembre.</p>
     <div class="sheet-b" style="padding-top:14px">
       <div class="co-list" id="coList"></div>
       <div class="field" id="promoField" hidden><label for="promoCode">Code promo</label><div class="promo-row"><input id="promoCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Votre code"><button type="button" class="btn ghost" data-act="promo">Appliquer</button></div><div class="promo-msg" id="promoMsg" role="status"></div></div>
@@ -610,6 +612,7 @@ const BF_ON = (()=>{ const d = new Date().toLocaleDateString('sv-SE',{timeZone:'
 /* Offre de Noël, jusqu'au 31/12/2026 inclus, avec le code saisi au paiement :
    2 parfums Classique 70 mL achetés = 1 parfum Classique 30 mL offert (le moins cher). Cumulable par paire de 70 mL. */
 const XM_CODE = 'NOEL';
+if (new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}) <= '2026-12-24') document.querySelectorAll('.noelnote').forEach(n=>n.hidden=false);
 const XM_ON = new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}) <= '2026-12-31';
 if (XM_ON && !BF_ON) document.documentElement.classList.add('noel');
 const CATS_NAV = ['femme','homme','mixte','soin','maquillage','corps','recharges','bebe','bienetre','maison','bougies','ambiance','brume'].concat(BF_ON ? ['blackfriday'] : []);
@@ -919,7 +922,7 @@ function renderHomeStatic(){
   }
   if (XM_ON && !BF_ON){
     $('#xmHome').hidden = false;
-    const nb = document.querySelector('.banner'); if (nb) nb.innerHTML = `<span><b>Noël</b> : 30 mL offert avec le code <b>${XM_CODE}</b><span class="bx"> · pour 2 parfums 70 mL achetés, jusqu'au 31 décembre · livraison offerte dès 50 €</span></span>`;
+    const nb = document.querySelector('.banner'); if (nb) nb.innerHTML = `<span><b>Noël</b> : 2 parfums 70 mL + 1 de 30 mL au panier = 30 mL offert, code <b>${XM_CODE}</b><span class="bx"> · jusqu'au 31 décembre · livraison offerte dès 50 €</span></span>`;
   }
   const cats = [
     ['femme','Floral, oriental',img(FLACON.femme)],
@@ -961,6 +964,8 @@ const REVIEWS = [
   ['Un parfum absolument sublime ! 😍 Une fragrance élégante, raffinée et féminine, qui laisse un sillage délicat et envoûtant. Il sent divinement bon et apporte une vraie touche de classe. Un parfum chic et intemporel que je recommande à 100 % ! ❤️✨','Katia','Flamme Discrète — Inspiré de Narciso Rodriguez',5,'proche','2026-10-28']
 ];
 let SENT_REVIEWS = [];
+/* Avis masqués le 18/12/2026 à la demande d'Italo (repérés par leur date). */
+const AVIS_MASQUES = ['2026-12-05T16:30:13.871Z','2026-12-05T16:25:16.832Z','2026-12-03T22:19:54.515Z'];
 /* Avis sur la fiche produit : ceux du produit (les avis de proches restent signalés), sinon la note des avis clients hors proches. */
 function paintPdReviews(){
   const box = $('#pdRevs'); if (!box || !pdItem) return;
@@ -983,7 +988,7 @@ function paintReviews(){
   $('#heroRating').innerHTML = (clients.length ? `<b>★ ${(Math.round(avg*10)/10).toLocaleString('fr-FR')}/5</b> · ${clients.length} avis client${clients.length>1?'s':''} · ` : '') + 'Paiement sécurisé Stripe';
 }
 async function loadReviews(){
-  try{ const r = await fetch(BACKEND + '/api/reviews'); if(!r.ok) return; const d = await r.json(); if(Array.isArray(d.reviews)){ SENT_REVIEWS = d.reviews.filter(x=>x.note>=1 && x.note<=5); paintReviews(); paintPdReviews(); } }catch(_){}
+  try{ const r = await fetch(BACKEND + '/api/reviews'); if(!r.ok) return; const d = await r.json(); if(Array.isArray(d.reviews)){ SENT_REVIEWS = d.reviews.filter(x=>x.note>=1 && x.note<=5 && !AVIS_MASQUES.includes(x.date)); paintReviews(); paintPdReviews(); } }catch(_){}
 }
 function renderReviews(){
   paintReviews();
@@ -1183,7 +1188,7 @@ function promoMessage(){
   const plan = bfPlan(), x = plan.manque;
   if (!x){ m.textContent = 'Code appliqué : votre 30 mL est offert.'; return; }
   const a = [x.n70 ? x.n70+' parfum'+(x.n70>1?'s':'')+' 70 mL' : '', x.n30 ? '1 parfum 30 mL' : ''].filter(Boolean).join(' et ');
-  m.textContent = 'Code accepté. Ajoutez ' + a + ' à votre panier : le 30 mL sera offert (hors Élixirs et Prestige).';
+  m.textContent = 'Code accepté. Ajoutez vous-même au panier 2 parfums 70 mL et 1 parfum 30 mL : le 30 mL est offert (hors Élixirs et Prestige). Il vous manque : ' + a + '.';
 }
 function applyPromo(){
   const typed = normCode($('#promoCode').value);
@@ -1235,7 +1240,7 @@ function setupSearch(root, live){
     if (q.length < 2){ hide(); return; }
     results = search(q) || [];
     if (!results.length){ box.innerHTML = `<div class="sg-none">Aucun résultat pour « ${esc(q)} ». Essayez le nom de la marque seule.</div>`; box.hidden = false; return; }
-    box.innerHTML = results.slice(0,6).map((it,i)=>`<a class="sg-item" role="option" href="#produit/${it.id}" data-id="${it.id}" data-i="${i}"><img src="${it.img}" alt=""><span><span class="t" style="display:block">${esc(it.p.name)}</span><span class="s" style="display:block">${it.p.inspir?'Inspiré de '+esc(it.p.inspir):LABEL_CAT[it.group]} · ${it.gamme?SHORT_GAMME[it.gamme]:''}</span></span><span class="p">dès ${priceShort(it.min)}</span></a>`).join('')
+    box.innerHTML = results.slice(0,6).map((it,i)=>`<a class="sg-item" role="option" href="#produit/${it.id}" data-id="${it.id}" data-i="${i}"><img src="${it.img}" alt=""><span><span class="t" style="display:block">${esc(it.p.name)}</span><span class="s" style="display:block">${marqueDe(it.p.inspir)?'Inspiré de '+esc(marqueDe(it.p.inspir)):LABEL_CAT[it.group]} · ${it.gamme?SHORT_GAMME[it.gamme]:''}</span></span><span class="p">dès ${priceShort(it.min)}</span></a>`).join('')
       + `<button class="sg-all" data-act="search-all">Voir les ${results.length} résultat${results.length>1?'s':''}</button>`;
     box.hidden = false; act = -1;
   }
